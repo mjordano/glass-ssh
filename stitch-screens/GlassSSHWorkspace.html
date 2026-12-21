@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GlassSSH — Midnight Liquid Glass</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    :root {
+      --glass-surface-rgb: 10, 14, 24;
+      --glass-opacity: 0.78;
+      --glass-blur: 28px;
+      --glass-bg-gradient:
+        radial-gradient(ellipse 75% 55% at 14% 8%, rgba(56, 189, 248, 0.12), transparent 62%),
+        radial-gradient(ellipse 65% 50% at 86% 18%, rgba(99, 102, 241, 0.09), transparent 60%),
+        linear-gradient(145deg, #050811 0%, #090e1c 52%, #060a15 100%);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-rim-top: rgba(255, 255, 255, 0.20);
+      --glass-shadow:
+        0 24px 60px -12px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 1px 0 0 rgba(255, 255, 255, 0.08);
+      --accent-color: #38bdf8;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --terminal-bg: rgba(5, 8, 15, 0.88);
+    }
+
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    [hidden] { display: none !important; }
+
+    .glass-backdrop {
+      background: var(--glass-bg-gradient);
+      color: var(--text-primary);
+    }
+
+    .glass-pane {
+      background: rgba(var(--glass-surface-rgb), var(--glass-opacity));
+      backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .glass-pane-subtle {
+      background: rgba(var(--glass-surface-rgb), 0.62);
+      backdrop-filter: blur(var(--glass-blur)) saturate(135%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(135%);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-rim-top);
+    }
+
+    .terminal-well {
+      background: var(--terminal-bg);
+      border-top: 1px solid var(--glass-border);
+    }
+
+    .glass-active-row {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+  </style>
+</head>
+<body class="glass-backdrop font-body text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <!-- Root Desktop Application Shell (1360x860 target) -->
+  <div class="min-h-screen w-full flex flex-col p-shell-padding gap-pane-gap">
+
+    <!-- Frameless Liquid Glass Titlebar -->
+    <header class="glass-pane rounded-lg px-md py-sm flex items-center justify-between gap-md">
+      <!-- Left: Traffic Lights + Brand -->
+      <div class="flex items-center gap-md shrink-0">
+        <div class="flex items-center gap-sm" aria-label="Window status controls">
+          <span class="w-3 h-3 rounded-full bg-error" title="Close"></span>
+          <span class="w-3 h-3 rounded-full bg-warning" title="Minimize"></span>
+          <span class="w-3 h-3 rounded-full bg-success" title="Maximize"></span>
+        </div>
+
+        <div class="h-4 w-px bg-outline-variant"></div>
+
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-headline-md text-accent" aria-hidden="true">terminal</span>
+          <span class="font-headline text-title-md text-on-surface tracking-tight">GlassSSH</span>
+          <span class="px-sm py-xs rounded-full bg-surface-container-high border border-outline-variant font-label text-label-sm text-primary">Midnight</span>
+        </div>
+      </div>
+
+      <!-- Center: Session Tabs -->
+      <div
+        data-component-id="tabs-with-icon"
+        data-component-type="tabs"
+        data-component-variant="with-icon"
+        class="flex items-center gap-xs flex-1 min-w-0 overflow-x-auto"
+      >
+        <div role="tablist" aria-label="Active SSH sessions" class="flex items-center gap-xs">
+          <button
+            role="tab"
+            id="tab-prod-edge"
+            aria-selected="true"
+            tabindex="0"
+            class="inline-flex items-center gap-sm px-md py-xs rounded-sm bg-surface-container-high text-on-surface border border-outline-variant font-label text-label-md transition-colors duration-state-change ease-state-change shrink-0"
+          >
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-md">prod-edge-01</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">SSH+SFTP</span>
+          </button>
+
+          <button
+            role="tab"
+            id="tab-db-replica"
+            aria-selected="false"
+            tabindex="-1"
+            class="inline-flex items-center gap-sm px-md py-xs rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change ease-state-change shrink-0"
+          >
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+            <span data-design-text-token="label-md">db-replica-eu</span>
+          </button>
+
+          <button
+            role="tab"
+            id="tab-k8s-worker"
+            aria-selected="false"
+            tabindex="-1"
+            class="inline-flex items-center gap-sm px-md py-xs rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change ease-state-change shrink-0"
+          >
+            <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+            <span data-design-text-token="label-md">k8s-worker-04</span>
+          </button>
+        </div>
+
+        <!-- COMPONENT: button-icon (New Tab) -->
+        <button
+          data-component-id="button-icon"
+          data-component-type="button"
+          data-component-variant="icon"
+          type="button"
+          aria-label="Open new SSH tab"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-container-low text-on-surface-variant border border-outline-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change ease-state-change shrink-0"
+        >
+          <span class="material-symbols-outlined text-title-md">add</span>
+        </button>
+      </div>
+
+      <!-- Right: Global Actions & Windows Controls -->
+      <div class="flex items-center gap-sm shrink-0">
+        <!-- COMPONENT: button-primary -->
+        <button
+          data-component-id="button-primary"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          class="inline-flex items-center justify-center gap-xs h-8 px-md rounded-sm bg-primary text-on-primary font-label text-label-md hover:bg-primary-container hover:text-on-primary-container transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-sm" aria-hidden="true">bolt</span>
+          <span data-design-text-token="label-md">Quick Connect</span>
+        </button>
+
+        <!-- COMPONENT: button-icon (Settings) -->
+        <button
+          data-component-id="button-icon"
+          data-component-type="button"
+          data-component-variant="icon"
+          type="button"
+          aria-label="Theme and client settings"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-container-high text-on-surface-variant border border-outline-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-md">tune</span>
+        </button>
+
+        <div class="h-4 w-px bg-outline-variant"></div>
+
+        <!-- Windows Caption Controls -->
+        <div class="flex items-center gap-xs" aria-label="Windows frame controls">
+          <button type="button" aria-label="Minimize window" class="w-7 h-7 rounded-xs flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-sm">remove</span>
+          </button>
+          <button type="button" aria-label="Maximize window" class="w-7 h-7 rounded-xs flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-sm">crop_square</span>
+          </button>
+          <button type="button" aria-label="Close window" class="w-7 h-7 rounded-xs flex items-center justify-center text-on-surface-variant hover:bg-error hover:text-on-error transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-sm">close</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace Grid -->
+    <div class="flex-1 grid grid-cols-[248px_1fr] gap-pane-gap min-h-0">
+
+      <!-- Left Sidebar: Folder / Host Tree -->
+      <aside class="glass-pane rounded-lg p-md flex flex-col justify-between gap-md">
+        <div class="flex flex-col gap-md">
+          <!-- Sidebar Header + Search -->
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-title-sm text-on-surface-variant uppercase tracking-wider">Hosts &amp; Vault</h2>
+            <button type="button" aria-label="Add host" class="w-6 h-6 rounded-xs flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm">create_new_folder</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-sm px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant">
+            <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">search</span>
+            <input
+              type="text"
+              aria-label="Filter hosts"
+              placeholder="Filter hosts..."
+              class="w-full bg-transparent border-0 p-0 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:ring-0"
+            >
+            <span class="font-mono text-mono-sm text-on-surface-variant">Ctrl+K</span>
+          </div>
+
+          <!-- Folder Tree -->
+          <nav aria-label="Server host tree" class="flex flex-col gap-md">
+            <!-- Group: Production -->
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between px-xs py-xs text-on-surface-variant">
+                <div class="flex items-center gap-xs">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">expand_more</span>
+                  <span class="material-symbols-outlined text-title-sm text-accent" aria-hidden="true">folder_open</span>
+                  <span class="font-label text-label-md text-on-surface">Production</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">3</span>
+              </div>
+
+              <div class="flex flex-col gap-xs pl-sm">
+                <!-- Active Host -->
+                <button type="button" class="glass-active-row w-full text-left px-sm py-sm rounded-md flex items-center justify-between gap-sm transition-colors duration-state-change">
+                  <div class="flex items-center gap-sm min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-success shrink-0"></span>
+                    <div class="flex flex-col min-w-0">
+                      <span class="font-label text-label-md text-on-surface truncate">prod-edge-01</span>
+                      <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate">10.24.0.18</span>
+                    </div>
+                  </div>
+                  <span class="font-mono text-mono-sm text-primary shrink-0">22</span>
+                </button>
+
+                <!-- Connected Host -->
+                <button type="button" class="w-full text-left px-sm py-sm rounded-md flex items-center justify-between gap-sm hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="flex items-center gap-sm min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+                    <div class="flex flex-col min-w-0">
+                      <span class="font-label text-label-md text-on-surface truncate">db-replica-eu</span>
+                      <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate">10.24.2.41</span>
+                    </div>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">22</span>
+                </button>
+
+                <!-- Standby Host -->
+                <button type="button" class="w-full text-left px-sm py-sm rounded-md flex items-center justify-between gap-sm hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="flex items-center gap-sm min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-outline shrink-0"></span>
+                    <div class="flex flex-col min-w-0">
+                      <span class="font-label text-label-md text-on-surface-variant truncate">api-gateway-02</span>
+                      <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate">10.24.0.92</span>
+                    </div>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">22</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Group: Staging -->
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between px-xs py-xs text-on-surface-variant">
+                <div class="flex items-center gap-xs">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">expand_more</span>
+                  <span class="material-symbols-outlined text-title-sm text-tertiary" aria-hidden="true">folder_open</span>
+                  <span class="font-label text-label-md text-on-surface">Staging</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">2</span>
+              </div>
+
+              <div class="flex flex-col gap-xs pl-sm">
+                <button type="button" class="w-full text-left px-sm py-sm rounded-md flex items-center justify-between gap-sm hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="flex items-center gap-sm min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-warning shrink-0"></span>
+                    <div class="flex flex-col min-w-0">
+                      <span class="font-label text-label-md text-on-surface truncate">k8s-worker-04</span>
+                      <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate">172.18.4.19</span>
+                    </div>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">2222</span>
+                </button>
+
+                <button type="button" class="w-full text-left px-sm py-sm rounded-md flex items-center justify-between gap-sm hover:bg-surface-container-high transition-colors duration-state-change">
+                  <div class="flex items-center gap-sm min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-outline shrink-0"></span>
+                    <div class="flex flex-col min-w-0">
+                      <span class="font-label text-label-md text-on-surface-variant truncate">redis-cache-01</span>
+                      <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums truncate">172.18.4.55</span>
+                    </div>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">22</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Group: Bastion (Collapsed) -->
+            <div class="flex items-center justify-between px-xs py-xs text-on-surface-variant hover:text-on-surface cursor-pointer">
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-title-sm" aria-hidden="true">chevron_right</span>
+                <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">folder</span>
+                <span class="font-label text-label-md">Bastion &amp; Keys</span>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">4</span>
+            </div>
+          </nav>
+        </div>
+
+        <!-- Key Agent Footer Card -->
+        <div class="p-sm rounded-md bg-surface-container-lowest border border-outline-variant flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-sm min-w-0">
+            <span class="material-symbols-outlined text-title-md text-primary shrink-0" aria-hidden="true">vpn_key</span>
+            <div class="flex flex-col min-w-0">
+              <span class="font-label text-label-sm text-on-surface truncate">OpenSSH Agent</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant truncate">Ed25519 • 3 keys</span>
+            </div>
+          </div>
+          <span class="w-2 h-2 rounded-full bg-success shrink-0" title="Agent running"></span>
+        </div>
+      </aside>
+
+      <!-- Right Split Area: SSH Terminal + SFTP/SCP Pane -->
+      <main class="grid grid-cols-[1.22fr_1fr] gap-pane-gap min-h-0">
+
+        <!-- Main SSH Terminal Pane -->
+        <section aria-label="SSH Terminal" class="glass-pane rounded-lg flex flex-col overflow-hidden min-h-0">
+          <!-- Terminal Header -->
+          <div class="px-md py-sm flex items-center justify-between gap-sm bg-surface-container-low">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="material-symbols-outlined text-title-sm text-success" aria-hidden="true">lock</span>
+              <span class="font-mono text-mono-sm text-on-surface truncate">root@prod-edge-01:/etc/nginx</span>
+              <span class="px-sm py-xs rounded-xs bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-on-surface-variant">chacha20-poly1305</span>
+            </div>
+            <div class="flex items-center gap-xs shrink-0">
+              <button type="button" aria-label="Search terminal output" class="w-7 h-7 rounded-xs flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-sm">find_in_page</span>
+              </button>
+              <button type="button" aria-label="Split terminal vertically" class="w-7 h-7 rounded-xs flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-sm">vertical_split</span>
+              </button>
+              <button type="button" aria-label="Clear terminal" class="w-7 h-7 rounded-xs flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-sm">mop</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Terminal Output Well -->
+          <div class="terminal-well flex-1 p-md font-mono text-mono-md text-on-surface flex flex-col gap-sm overflow-y-auto">
+            <div class="text-on-surface-variant text-mono-sm">
+              Last login: Mon Dec 21 14:18:02 2026 from 185.220.101.42 (Win11 GlassSSH 2.4)
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <div>
+                <span class="text-success">root@prod-edge-01</span><span class="text-on-surface-variant">:</span><span class="text-primary">~</span><span class="text-on-surface-variant"># </span><span>systemctl status nginx --no-pager</span>
+              </div>
+              <div class="pl-sm text-mono-sm flex flex-col gap-xs">
+                <div><span class="text-success">●</span> nginx.service - High Performance Web Server &amp; Reverse Proxy</div>
+                <div class="text-on-surface-variant">   Loaded: loaded (/lib/systemd/system/nginx.service; enabled)</div>
+                <div>   Active: <span class="text-success font-medium">active (running)</span> since Mon 2026-12-14 03:12:41 UTC; 1 week 0 days ago</div>
+                <div class="text-on-surface-variant tabular-nums"> Main PID: 1842 (nginx) | Tasks: 9 | Memory: 42.6M | CPU: 1min 18.42s</div>
+                <div class="text-on-surface-variant tabular-nums">Dec 21 14:29:11 prod-edge-01 nginx[1842]: Reloaded TLS session tickets (0 errors)</div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs pt-xs">
+              <div>
+                <span class="text-success">root@prod-edge-01</span><span class="text-on-surface-variant">:</span><span class="text-primary">~</span><span class="text-on-surface-variant"># </span><span>df -h /etc/nginx /var/log/nginx</span>
+              </div>
+              <div class="text-mono-sm text-on-surface-variant tabular-nums whitespace-pre">Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p2  160G   48G  104G  32% /
+/dev/nvme1n1p1  500G  112G  388G  23% /var/log/nginx</div>
+            </div>
+
+            <div class="flex flex-col gap-xs pt-xs">
+              <div>
+                <span class="text-success">root@prod-edge-01</span><span class="text-on-surface-variant">:</span><span class="text-primary">~</span><span class="text-on-surface-variant"># </span><span>cd /etc/nginx &amp;&amp; nginx -t</span>
+              </div>
+              <div class="text-mono-sm">
+                <div class="text-on-surface-variant">nginx: the configuration file /etc/nginx/nginx.conf syntax is <span class="text-success">ok</span></div>
+                <div class="text-on-surface-variant">nginx: configuration file /etc/nginx/nginx.conf test is <span class="text-success">successful</span></div>
+              </div>
+            </div>
+
+            <!-- Active Prompt -->
+            <div class="pt-xs flex items-center">
+              <span class="text-success">root@prod-edge-01</span><span class="text-on-surface-variant">:</span><span class="text-primary">/etc/nginx</span><span class="text-on-surface-variant"># </span>
+              <span class="inline-block w-2 h-4 bg-accent ml-xs" aria-hidden="true"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- SFTP / SCP Split Pane -->
+        <section aria-label="SFTP and SCP File Browser" class="glass-pane rounded-lg flex flex-col overflow-hidden min-h-0">
+          <!-- SFTP Header -->
+          <div class="px-md py-sm flex items-center justify-between gap-sm bg-surface-container-low border-b border-outline-variant">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="px-sm py-xs rounded-xs bg-secondary-container text-on-secondary-container font-label text-label-sm">SFTP</span>
+              <span class="font-mono text-mono-sm text-on-surface truncate">/etc/nginx/sites-enabled</span>
+            </div>
+
+            <div class="flex items-center gap-xs shrink-0">
+              <!-- COMPONENT: button-with-icon -->
+              <button
+                data-component-id="button-with-icon"
+                data-component-type="button"
+                data-component-variant="with-icon"
+                type="button"
+                class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change font-label text-label-sm"
+              >
+                <span class="material-symbols-outlined text-title-sm text-primary" aria-hidden="true">upload_file</span>
+                <span data-design-text-token="label-sm">Upload</span>
+              </button>
+
+              <!-- COMPONENT: button-icon -->
+              <button
+                data-component-id="button-icon"
+                data-component-type="button"
+                data-component-variant="icon"
+                type="button"
+                aria-label="Refresh remote directory"
+                class="inline-flex items-center justify-center w-7 h-7 rounded-sm bg-surface-container-high text-on-surface-variant border border-outline-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors duration-state-change ease-state-change"
+              >
+                <span class="material-symbols-outlined text-title-sm">refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active SCP Transfer Strip -->
+          <div class="px-md py-sm bg-surface-container-lowest border-b border-outline-variant flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-xs min-w-0">
+                <span class="material-symbols-outlined text-title-sm text-accent" aria-hidden="true">cloud_upload</span>
+                <span class="font-body text-body-sm text-on-surface truncate">SCP: ssl-fullchain.pem</span>
+              </div>
+              <span class="font-mono text-mono-sm text-primary tabular-nums shrink-0">78% • 48.2 MB/s</span>
+            </div>
+            <div class="w-full h-1 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="h-full w-3/4 rounded-full bg-accent"></div>
+            </div>
+          </div>
+
+          <!-- SFTP Directory Table -->
+          <div
+            data-component-id="table-interactive"
+            data-component-type="table"
+            data-component-variant="interactive"
+            class="flex-1 overflow-y-auto"
+          >
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-surface-container-lowest border-b border-outline-variant">
+                <tr class="text-on-surface">
+                  <th scope="col" aria-sort="ascending" class="py-sm px-md font-label text-label-sm text-primary">
+                    <span data-design-text-token="label-sm">Name</span>
+                  </th>
+                  <th scope="col" aria-sort="none" class="py-sm px-sm font-label text-label-sm text-right">
+                    <span data-design-text-token="label-sm">Size</span>
+                  </th>
+                  <th scope="col" aria-sort="none" class="py-sm px-sm font-label text-label-sm">
+                    <span data-design-text-token="label-sm">Perms</span>
+                  </th>
+                  <th scope="col" aria-sort="none" class="py-sm px-md font-label text-label-sm text-right">
+                    <span data-design-text-token="label-sm">Modified</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant">
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="py-sm px-md font-mono text-mono-sm text-on-surface-variant">
+                    <span class="inline-flex items-center gap-sm">
+                      <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">drive_folder_upload</span>
+                      <span data-design-text-token="mono-sm">..</span>
+                    </span>
+                  </td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">--</span></td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant"><span data-design-text-token="mono-sm">drwxr-xr-x</span></td>
+                  <td class="py-sm px-md font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">14:12:00</span></td>
+                </tr>
+
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="py-sm px-md font-body text-body-sm text-on-surface">
+                    <span class="inline-flex items-center gap-sm">
+                      <span class="material-symbols-outlined text-title-sm text-accent" aria-hidden="true">folder</span>
+                      <span data-design-text-token="body-sm">conf.d/</span>
+                    </span>
+                  </td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">4.0 KiB</span></td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant"><span data-design-text-token="mono-sm">drwxr-xr-x</span></td>
+                  <td class="py-sm px-md font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">11:04:19</span></td>
+                </tr>
+
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="py-sm px-md font-body text-body-sm text-on-surface">
+                    <span class="inline-flex items-center gap-sm">
+                      <span class="material-symbols-outlined text-title-sm text-accent" aria-hidden="true">folder</span>
+                      <span data-design-text-token="body-sm">ssl/</span>
+                    </span>
+                  </td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">4.0 KiB</span></td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant"><span data-design-text-token="mono-sm">drwx------</span></td>
+                  <td class="py-sm px-md font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">14:31:52</span></td>
+                </tr>
+
+                <tr class="glass-active-row transition-colors duration-state-change">
+                  <td class="py-sm px-md font-body text-body-sm text-on-surface">
+                    <span class="inline-flex items-center gap-sm">
+                      <span class="material-symbols-outlined text-title-sm text-primary" aria-hidden="true">description</span>
+                      <span data-design-text-token="body-sm">nginx.conf</span>
+                    </span>
+                  </td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface text-right tabular-nums"><span data-design-text-token="mono-sm">4.8 KiB</span></td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant"><span data-design-text-token="mono-sm">-rw-r--r--</span></td>
+                  <td class="py-sm px-md font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">14:28:04</span></td>
+                </tr>
+
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="py-sm px-md font-body text-body-sm text-on-surface">
+                    <span class="inline-flex items-center gap-sm">
+                      <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">description</span>
+                      <span data-design-text-token="body-sm">prod-edge.conf</span>
+                    </span>
+                  </td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">12.4 KiB</span></td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant"><span data-design-text-token="mono-sm">-rw-r--r--</span></td>
+                  <td class="py-sm px-md font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">13:45:10</span></td>
+                </tr>
+
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="py-sm px-md font-body text-body-sm text-on-surface">
+                    <span class="inline-flex items-center gap-sm">
+                      <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">verified_user</span>
+                      <span data-design-text-token="body-sm">ssl-fullchain.pem</span>
+                    </span>
+                  </td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">3.9 KiB</span></td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant"><span data-design-text-token="mono-sm">-rw-------</span></td>
+                  <td class="py-sm px-md font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">14:32:08</span></td>
+                </tr>
+
+                <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+                  <td class="py-sm px-md font-body text-body-sm text-on-surface">
+                    <span class="inline-flex items-center gap-sm">
+                      <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">description</span>
+                      <span data-design-text-token="body-sm">upstream-api.conf</span>
+                    </span>
+                  </td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">2.1 KiB</span></td>
+                  <td class="py-sm px-sm font-mono text-mono-sm text-on-surface-variant"><span data-design-text-token="mono-sm">-rw-r--r--</span></td>
+                  <td class="py-sm px-md font-mono text-mono-sm text-on-surface-variant text-right tabular-nums"><span data-design-text-token="mono-sm">09:18:33</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Bottom Status & Command Snippet Bar -->
+    <footer class="glass-pane rounded-lg px-md py-xs flex items-center justify-between gap-md">
+      <!-- Left: Connection Telemetry -->
+      <div class="flex items-center gap-md font-mono text-mono-sm text-on-surface-variant tabular-nums">
+        <div class="flex items-center gap-xs text-on-surface">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span>Connected</span>
+          <span class="text-primary">14ms</span>
+        </div>
+        <span class="text-outline-variant">|</span>
+        <span>SSH-2.0-OpenSSH_9.6</span>
+        <span class="text-outline-variant">|</span>
+        <span>Uptime 02:14:38</span>
+      </div>
+
+      <!-- Right: One-Click Snippets -->
+      <div class="flex items-center gap-xs">
+        <span class="font-label text-label-sm text-on-surface-variant mr-xs">Snippets:</span>
+        <button type="button" class="px-sm py-xs rounded-xs bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-accent hover:text-primary transition-colors duration-state-change">
+          tail -f error.log
+        </button>
+        <button type="button" class="px-sm py-xs rounded-xs bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-accent hover:text-primary transition-colors duration-state-change">
+          docker ps
+        </button>
+        <button type="button" class="px-sm py-xs rounded-xs bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-accent hover:text-primary transition-colors duration-state-change">
+          systemctl reload nginx
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('[role="tab"]');
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.setAttribute('tabindex', '-1');
+            t.classList.remove('bg-surface-container-high', 'text-on-surface', 'border', 'border-outline-variant');
+            t.classList.add('text-on-surface-variant');
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.setAttribute('tabindex', '0');
+          tab.classList.add('bg-surface-container-high', 'text-on-surface', 'border', 'border-outline-variant');
+          tab.classList.remove('text-on-surface-variant');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

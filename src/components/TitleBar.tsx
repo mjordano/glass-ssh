@@ -103,6 +103,9 @@ export const TitleBar: React.FC<TitleBarProps> = ({
         <span className="glass-titlebar-name" data-tauri-drag-region>
           GlassSSH
         </span>
+        <span className="glass-titlebar-badge" data-tauri-drag-region>
+          Midnight
+        </span>
         {sessionTitle && (
           <span
             className="glass-titlebar-session-pill"
@@ -127,7 +130,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title="Home & Hosts"
         >
           <Home size={13} />
-          <span>Home</span>
+          <span className="glass-titlebar-action-label">Home</span>
         </button>
 
         <button
@@ -137,7 +140,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           title="Appearance & Terminal Settings"
         >
           <Settings size={13} />
-          <span>Settings</span>
+          <span className="glass-titlebar-action-label">Settings</span>
         </button>
 
         <div className="glass-win-controls">

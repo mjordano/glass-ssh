@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { HomeView } from './components/HomeView';
 import { HostModal } from './components/HostModal';
 import { KeyManagerModal } from './components/KeyManagerModal';
@@ -216,20 +216,24 @@ export function App() {
     async (rawTarget: string) => {
       const { username, host, port } = parseQuickConnectTarget(rawTarget);
       if (!host) return;
-      const quickHost: HostProfile = {
-        id: `host-quick-${Date.now()}`,
-        name: `${username}@${host}`,
-        host,
-        port,
-        username,
-        authType: keys.length > 0 ? 'key' : 'agent',
-        keyId: keys[0]?.id,
-        group: 'Quick Connect',
-        colorTag: settings.accentColor,
-      };
-      const saved = await tauriApi.saveHost(quickHost);
-      setHosts((prev) => [saved, ...prev.filter((h) => h.id !== saved.id)]);
-      await connectHost(saved);
+      try {
+        const quickHost: HostProfile = {
+          id: `host-quick-${Date.now()}`,
+          name: `${username}@${host}`,
+          host,
+          port,
+          username,
+          authType: keys.length > 0 ? 'key' : 'agent',
+          keyId: keys[0]?.id,
+          group: 'Quick Connect',
+          colorTag: settings.accentColor,
+        };
+        const saved = await tauriApi.saveHost(quickHost);
+        setHosts((prev) => [saved, ...prev.filter((h) => h.id !== saved.id)]);
+        await connectHost(saved);
+      } catch (err) {
+        console.error('Quick connect failed:', err);
+      }
     },
     [connectHost, keys, settings.accentColor]
   );
@@ -411,6 +415,7 @@ export function App() {
               <WorkspaceSplit
                 tab={tab}
                 host={host}
+                isActive={isActive}
                 settings={settings}
                 snippets={snippets}
                 onSaveSnippet={handleSaveSnippet}

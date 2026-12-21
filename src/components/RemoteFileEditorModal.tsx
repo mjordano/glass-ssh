@@ -37,26 +37,44 @@ export const RemoteFileEditorModal: React.FC<RemoteFileEditorModalProps> = ({
 
   const isDirty = content !== originalContent;
 
+  const loadSeqRef = useRef<number>(0);
+
   const loadFile = useCallback(async () => {
     if (!entry) return;
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
     setConfirmDiscard(false);
     setSavedNotice(false);
     try {
       const text = await tauriApi.sftpReadFile(sessionId, entry.path);
+      if (seq !== loadSeqRef.current) return;
       setContent(text);
       setOriginalContent(text);
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [sessionId, entry]);
 
   useEffect(() => {
-    if (!entry) return;
+    if (!entry) {
+      setContent('');
+      setOriginalContent('');
+      setError(null);
+      setConfirmDiscard(false);
+      return;
+    }
+    setContent('');
+    setOriginalContent('');
     void loadFile();
+    return () => {
+      loadSeqRef.current += 1;
+    };
   }, [entry, loadFile]);
 
   useEffect(() => {
@@ -155,6 +173,7 @@ export const RemoteFileEditorModal: React.FC<RemoteFileEditorModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={`Edit ${entry.name}`}
+      className="remote-editor-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           requestClose();
@@ -174,7 +193,7 @@ export const RemoteFileEditorModal: React.FC<RemoteFileEditorModalProps> = ({
       }}
     >
       <div
-        className="glass-modal"
+        className="glass-modal remote-editor-modal"
         style={{
           width: 'min(980px, 94vw)',
           height: 'min(740px, 88vh)',

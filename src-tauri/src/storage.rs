@@ -15,10 +15,7 @@ pub struct Storage {
 }
 
 impl Storage {
-    pub fn new() -> Result<Self, String> {
-        let config_root = dirs::config_dir()
-            .ok_or_else(|| "Could not determine user config directory".to_string())?;
-        let base_dir = config_root.join("glass-ssh");
+    pub fn new(base_dir: PathBuf) -> Result<Self, String> {
         fs::create_dir_all(&base_dir)
             .map_err(|e| format!("Failed to create config directory: {e}"))?;
         fs::create_dir_all(base_dir.join("keys"))
@@ -64,8 +61,14 @@ impl Storage {
     fn write_json<T: Serialize + ?Sized>(&self, path: &Path, value: &T) -> Result<(), String> {
         let content = serde_json::to_string_pretty(value)
             .map_err(|e| format!("Failed to serialize JSON: {e}"))?;
-        fs::write(path, content)
-            .map_err(|e| format!("Failed to write {}: {e}", path.display()))
+        let tmp_path = path.with_extension("json.tmp");
+        fs::write(&tmp_path, content)
+            .map_err(|e| format!("Failed to write {}: {e}", tmp_path.display()))?;
+        if let Err(e) = fs::rename(&tmp_path, path) {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(format!("Failed to commit {}: {e}", path.display()));
+        }
+        Ok(())
     }
 
     // ------------------------------------------------------------------------
@@ -134,62 +137,71 @@ impl Storage {
         key_type: SshKeyType,
         passphrase: Option<String>,
     ) -> Result<SshKeyItem, String> {
-        let _guard = self.lock.lock().map_err(|e| e.to_string())?;
-        let id = format!("key-{}", Uuid::new_v4());
-        let safe_name: String = name
-            .chars()
-            .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
-            .collect();
-        let file_stem = if safe_name.is_empty() { id.clone() } else { format!("{safe_name}_{}", &id[4..12]) };
-        let key_path = self.base_dir.join("keys").join(&file_stem);
-        let pub_path = PathBuf::from(format!("{}.pub", key_path.display()));
-
-        let type_arg = match key_type {
-            SshKeyType::Ed25519 => "ed25519",
-            SshKeyType::Rsa => "rsa",
-        };
-
-        let mut cmd = Command::new("ssh-keygen");
-        cmd.arg("-t").arg(type_arg);
-        if key_type == SshKeyType::Rsa {
-            cmd.arg("-b").arg("4096");
-        }
-        cmd.arg("-f")
-            .arg(&key_path)
-            .arg("-N")
-            .arg(passphrase.as_deref().unwrap_or(""))
-            .arg("-C")
-            .arg(&name);
-
-        let output = cmd
-            .output()
-            .map_err(|e| format!("Failed to invoke ssh-keygen: {e}"))?;
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(format!("ssh-keygen failed: {stderr}"));
+        #[cfg(target_os = "android")]
+        {
+            let _ = (name, key_type, passphrase);
+            return Err("Key generation requires ssh-keygen, which is not available on Android. Please import an existing private key instead.".to_string());
         }
 
-        let public_key = fs::read_to_string(&pub_path)
-            .map(|s| s.trim().to_string())
-            .unwrap_or_default();
-        let fingerprint = read_fingerprint(&pub_path)
-            .or_else(|| read_fingerprint(&key_path))
-            .unwrap_or_else(|| format!("SHA256:{}", &id[4..16]));
+        #[cfg(not(target_os = "android"))]
+        {
+            let _guard = self.lock.lock().map_err(|e| e.to_string())?;
+            let id = format!("key-{}", Uuid::new_v4());
+            let safe_name: String = name
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+                .collect();
+            let file_stem = if safe_name.is_empty() { id.clone() } else { format!("{safe_name}_{}", &id[4..12]) };
+            let key_path = self.base_dir.join("keys").join(&file_stem);
+            let pub_path = PathBuf::from(format!("{}.pub", key_path.display()));
 
-        let item = SshKeyItem {
-            id,
-            name,
-            key_type,
-            public_key,
-            private_key_path: key_path.to_string_lossy().to_string(),
-            fingerprint,
-            created_at: Utc::now().to_rfc3339(),
-        };
+            let type_arg = match key_type {
+                SshKeyType::Ed25519 => "ed25519",
+                SshKeyType::Rsa => "rsa",
+            };
 
-        let mut keys: Vec<SshKeyItem> = self.read_json_vec("keys.json")?;
-        keys.insert(0, item.clone());
-        self.write_json(&self.base_dir.join("keys.json"), &keys)?;
-        Ok(item)
+            let mut cmd = Command::new("ssh-keygen");
+            cmd.arg("-t").arg(type_arg);
+            if key_type == SshKeyType::Rsa {
+                cmd.arg("-b").arg("4096");
+            }
+            cmd.arg("-f")
+                .arg(&key_path)
+                .arg("-N")
+                .arg(passphrase.as_deref().unwrap_or(""))
+                .arg("-C")
+                .arg(&name);
+
+            let output = cmd
+                .output()
+                .map_err(|e| format!("Failed to invoke ssh-keygen: {e}"))?;
+            if !output.status.success() {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                return Err(format!("ssh-keygen failed: {stderr}"));
+            }
+
+            let public_key = fs::read_to_string(&pub_path)
+                .map(|s| s.trim().to_string())
+                .unwrap_or_default();
+            let fingerprint = read_fingerprint(&pub_path)
+                .or_else(|| read_fingerprint(&key_path))
+                .unwrap_or_else(|| format!("SHA256:{}", &id[4..16]));
+
+            let item = SshKeyItem {
+                id,
+                name,
+                key_type,
+                public_key,
+                private_key_path: key_path.to_string_lossy().to_string(),
+                fingerprint,
+                created_at: Utc::now().to_rfc3339(),
+            };
+
+            let mut keys: Vec<SshKeyItem> = self.read_json_vec("keys.json")?;
+            keys.insert(0, item.clone());
+            self.write_json(&self.base_dir.join("keys.json"), &keys)?;
+            Ok(item)
+        }
     }
 
     pub fn import_key(&self, name: String, private_key_path: String) -> Result<SshKeyItem, String> {

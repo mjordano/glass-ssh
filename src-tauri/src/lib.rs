@@ -14,7 +14,23 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
-            let state = AppState::new().expect("failed to initialize GlassSSH application state");
+            let base_dir = {
+                #[cfg(not(target_os = "android"))]
+                {
+                    dirs::config_dir()
+                        .map(|d| d.join("glass-ssh"))
+                        .or_else(|| app.path().app_data_dir().ok())
+                        .ok_or_else(|| "Could not determine application data directory".to_string())?
+                }
+                #[cfg(target_os = "android")]
+                {
+                    app.path()
+                        .app_data_dir()
+                        .map_err(|e| format!("Failed to resolve Android app data directory: {e}"))?
+                }
+            };
+            let state = AppState::new(base_dir)
+                .map_err(|e| format!("failed to initialize GlassSSH application state: {e}"))?;
             app.manage(state);
 
             #[cfg(target_os = "windows")]

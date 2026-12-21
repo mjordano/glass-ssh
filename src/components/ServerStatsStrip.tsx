@@ -87,15 +87,15 @@ export const ServerStatsStrip: React.FC<ServerStatsStripProps> = ({
 
   return (
     <div
-      className="glass-panel-subtle"
+      className="glass-panel-subtle server-stats-strip"
       style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '10px',
         padding: '6px 12px',
-        borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
-        background: 'rgba(255, 255, 255, 0.04)',
+        borderBottom: '1px solid var(--glass-border)',
+        background: 'rgba(var(--glass-surface-rgb), 0.62)',
         backdropFilter: 'blur(16px) saturate(160%)',
         WebkitBackdropFilter: 'blur(16px) saturate(160%)',
         fontSize: '12px',
@@ -108,7 +108,7 @@ export const ServerStatsStrip: React.FC<ServerStatsStripProps> = ({
         {onToggleTree && (
           <button
             type="button"
-            className="glass-btn"
+            className="glass-btn server-stats-tree-toggle"
             onClick={onToggleTree}
             title={showTree ? 'Hide Folder Tree' : 'Show Folder Tree'}
             style={{
@@ -154,6 +154,7 @@ export const ServerStatsStrip: React.FC<ServerStatsStripProps> = ({
         </span>
 
         <span
+          className="server-stats-host-meta"
           style={{
             color: 'rgba(255, 255, 255, 0.5)',
             fontSize: '11px',
@@ -167,6 +168,7 @@ export const ServerStatsStrip: React.FC<ServerStatsStripProps> = ({
 
       {/* Center: Telemetry Metrics */}
       <div
+        className="server-stats-metrics"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -256,7 +258,7 @@ export const ServerStatsStrip: React.FC<ServerStatsStripProps> = ({
       </div>
 
       {/* Right: Quick Session Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+      <div className="server-stats-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
         <button
           type="button"
           className="glass-btn"

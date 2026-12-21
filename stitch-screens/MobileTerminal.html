@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile SSH Terminal — GlassSSH</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    :root {
+      --glass-surface-rgb: 10, 14, 24;
+      --glass-opacity: 0.78;
+      --glass-blur: 28px;
+      --glass-bg-gradient:
+        radial-gradient(ellipse 85% 50% at 15% 6%, rgba(56, 189, 248, 0.14), transparent 62%),
+        radial-gradient(ellipse 70% 45% at 88% 22%, rgba(99, 102, 241, 0.10), transparent 60%),
+        linear-gradient(155deg, #050811 0%, #090e1c 52%, #060a15 100%);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-rim-top: rgba(255, 255, 255, 0.20);
+      --glass-shadow:
+        0 20px 48px -12px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 1px 0 0 rgba(255, 255, 255, 0.08);
+      --accent-color: #38bdf8;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --terminal-bg: rgba(5, 8, 15, 0.88);
+    }
+
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    [hidden] { display: none !important; }
+
+    .glass-backdrop {
+      background: var(--glass-bg-gradient);
+      color: var(--text-primary);
+    }
+
+    .glass-pane {
+      background: rgba(var(--glass-surface-rgb), var(--glass-opacity));
+      backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .terminal-well {
+      background: var(--terminal-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-rim-top);
+    }
+  </style>
+</head>
+<body class="glass-backdrop font-body text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <!-- Edge-to-Edge Mobile Shell (390px) -->
+  <div class="min-h-screen w-full flex flex-col justify-between px-md pt-xl pb-lg gap-sm">
+
+    <!-- Compact Top Session Bar -->
+    <header class="glass-pane rounded-xl px-xs py-xs flex items-center justify-between gap-xs">
+      <!-- Back/Home Button (44px touch target) -->
+      <button
+        data-component-id="button-icon"
+        data-component-type="button"
+        data-component-variant="icon"
+        type="button"
+        aria-label="Back to Hosts"
+        class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change shrink-0"
+      >
+        <span class="material-symbols-outlined text-headline-md">arrow_back</span>
+      </button>
+
+      <!-- Active Session Tab Pills -->
+      <div
+        data-component-id="tabs-with-icon"
+        data-component-type="tabs"
+        data-component-variant="with-icon"
+        class="flex items-center gap-xs flex-1 min-w-0 overflow-x-auto"
+      >
+        <div role="tablist" aria-label="Open SSH sessions" class="flex items-center gap-xs">
+          <button
+            role="tab"
+            aria-selected="true"
+            class="min-h-11 px-md rounded-lg bg-surface-container-high border border-outline-variant text-on-surface inline-flex items-center gap-xs font-label text-label-sm shrink-0"
+          >
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">prod-edge-01</span>
+          </button>
+
+          <button
+            role="tab"
+            aria-selected="false"
+            class="min-h-11 px-md rounded-lg text-on-surface-variant hover:text-on-surface inline-flex items-center gap-xs font-label text-label-sm shrink-0"
+          >
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">db-replica</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Latency Badge + Overflow Menu -->
+      <div class="flex items-center gap-xs shrink-0">
+        <span class="px-sm py-xs rounded-full bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-success tabular-nums">14ms</span>
+        <button
+          data-component-id="button-icon"
+          data-component-type="button"
+          data-component-variant="icon"
+          type="button"
+          aria-label="Session options"
+          class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-headline-md">more_vert</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Deep #05080f Terminal Well -->
+    <main class="terminal-well flex-1 rounded-xl p-md font-mono text-mono-sm text-on-surface flex flex-col gap-md overflow-y-auto">
+      <div class="flex items-center justify-between text-on-surface-variant border-b border-outline-variant pb-sm">
+        <span>SSH-2.0-OpenSSH_9.6</span>
+        <span class="tabular-nums">Ed25519 • 10.24.0.18</span>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <div>
+          <span class="text-success">root@prod-edge-01</span><span class="text-on-surface-variant">:</span><span class="text-primary">~</span><span class="text-on-surface-variant"># </span><span>systemctl status nginx --no-pager</span>
+        </div>
+        <div class="text-on-surface-variant flex flex-col gap-xs pl-xs">
+          <div><span class="text-success">●</span> nginx.service - Reverse Proxy</div>
+          <div>  Active: <span class="text-success">active (running)</span> • 1w 0d</div>
+          <div class="tabular-nums">  PID: 1842 | Mem: 42.6M | CPU: 1m 18s</div>
+          <div class="tabular-nums">  14:29:11 Reloaded TLS tickets (0 err)</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <div>
+          <span class="text-success">root@prod-edge-01</span><span class="text-on-surface-variant">:</span><span class="text-primary">~</span><span class="text-on-surface-variant"># </span><span>df -h /var/www/app</span>
+        </div>
+        <div class="text-on-surface-variant tabular-nums whitespace-pre">Filesystem      Size  Used Avail Use%
+/dev/nvme1n1p1  500G  112G  388G  23%</div>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <div>
+          <span class="text-success">root@prod-edge-01</span><span class="text-on-surface-variant">:</span><span class="text-primary">/var/www/app</span><span class="text-on-surface-variant"># </span><span>nginx -t</span>
+        </div>
+        <div class="text-on-surface-variant">
+          <div>nginx.conf syntax is <span class="text-success">ok</span></div>
+          <div>configuration test is <span class="text-success">successful</span></div>
+        </div>
+      </div>
+
+      <!-- Active Prompt -->
+      <div class="flex items-center pt-xs">
+        <span class="text-success">root@prod-edge-01</span><span class="text-on-surface-variant">:</span><span class="text-primary">/var/www/app</span><span class="text-on-surface-variant"># </span>
+        <span class="inline-block w-2 h-4 bg-accent ml-xs" aria-hidden="true"></span>
+      </div>
+    </main>
+
+    <!-- Bottom Thumb-Friendly Controls Stack -->
+    <div class="flex flex-col gap-sm">
+
+      <!-- Horizontal SSH Quick Keys Glass Dock (44px touch targets) -->
+      <div aria-label="SSH Quick Keys" class="glass-pane rounded-xl p-xs flex items-center gap-xs overflow-x-auto">
+        <button type="button" class="min-h-11 min-w-11 px-sm rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-accent shrink-0">Esc</button>
+        <button type="button" class="min-h-11 min-w-11 px-sm rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-accent shrink-0">Tab</button>
+        <button type="button" class="min-h-11 min-w-11 px-sm rounded-lg bg-secondary-container border border-outline-variant font-mono text-mono-sm text-on-secondary-container hover:border-accent shrink-0">Ctrl</button>
+        <button type="button" class="min-h-11 min-w-11 px-sm rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-accent shrink-0">Alt</button>
+        <button type="button" aria-label="Arrow Up" class="min-h-11 min-w-11 rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-md text-on-surface hover:border-accent shrink-0">↑</button>
+        <button type="button" aria-label="Arrow Down" class="min-h-11 min-w-11 rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-md text-on-surface hover:border-accent shrink-0">↓</button>
+        <button type="button" aria-label="Arrow Left" class="min-h-11 min-w-11 rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-md text-on-surface hover:border-accent shrink-0">←</button>
+        <button type="button" aria-label="Arrow Right" class="min-h-11 min-w-11 rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-md text-on-surface hover:border-accent shrink-0">→</button>
+        <button type="button" class="min-h-11 min-w-11 rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-md text-primary hover:border-accent shrink-0">/</button>
+        <button type="button" class="min-h-11 min-w-11 rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-md text-primary hover:border-accent shrink-0">-</button>
+        <button type="button" class="min-h-11 min-w-11 rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-md text-primary hover:border-accent shrink-0">|</button>
+        <button type="button" class="min-h-11 min-w-11 rounded-lg bg-surface-container-high border border-outline-variant font-mono text-mono-md text-primary hover:border-accent shrink-0">~</button>
+      </div>
+
+      <!-- Floating Bottom Glass Tab Pill (Shared across all 3 screens) -->
+      <nav aria-label="Primary navigation" class="glass-pane w-full rounded-full p-xs grid grid-cols-3 gap-xs">
+        <button type="button" class="min-h-11 rounded-full text-on-surface-variant hover:text-on-surface flex items-center justify-center gap-sm font-label text-label-md transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">dns</span>
+          <span>Hosts</span>
+        </button>
+        <button type="button" aria-current="page" class="min-h-11 rounded-full bg-surface-container-high border border-outline-variant text-on-surface flex items-center justify-center gap-sm font-label text-label-md">
+          <span class="material-symbols-outlined text-title-md text-accent" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">terminal</span>
+          <span>Terminal</span>
+        </button>
+        <button type="button" class="min-h-11 rounded-full text-on-surface-variant hover:text-on-surface flex items-center justify-center gap-sm font-label text-label-md transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">folder_open</span>
+          <span>SFTP</span>
+        </button>
+      </nav>
+    </div>
+
+  </div>
+
+</body>
+</html>

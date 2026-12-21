@@ -60,8 +60,8 @@ export const SnippetsBar: React.FC<SnippetsBarProps> = ({
         flexDirection: 'column',
         gap: '6px',
         padding: '8px 12px',
-        borderTop: '1px solid rgba(255, 255, 255, 0.12)',
-        background: 'rgba(255, 255, 255, 0.04)',
+        borderTop: '1px solid var(--glass-border)',
+        background: 'rgba(var(--glass-surface-rgb), 0.62)',
         backdropFilter: 'blur(16px) saturate(160%)',
         WebkitBackdropFilter: 'blur(16px) saturate(160%)',
       }}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FolderOpen, FolderTree, Terminal } from 'lucide-react';
 import { FolderTreePane } from './FolderTreePane';
 import { ScpPane } from './ScpPane';
 import { ServerStatsStrip } from './ServerStatsStrip';
@@ -15,6 +16,7 @@ import type {
 export interface WorkspaceSplitProps {
   tab: SessionTab;
   host: HostProfile;
+  isActive?: boolean;
   settings: AppSettings;
   snippets: SnippetItem[];
   onSaveSnippet: (s: SnippetItem) => void;
@@ -29,6 +31,7 @@ export interface WorkspaceSplitProps {
 export const WorkspaceSplit: React.FC<WorkspaceSplitProps> = ({
   tab,
   host,
+  isActive = true,
   settings,
   snippets,
   onSaveSnippet,
@@ -43,6 +46,7 @@ export const WorkspaceSplit: React.FC<WorkspaceSplitProps> = ({
   const [sshPercent, setSshPercent] = useState<number>(66.67);
   const [isDragging, setIsDragging] = useState(false);
   const [showTreeLocal, setShowTreeLocal] = useState<boolean>(settings.showFolderTree);
+  const [mobileView, setMobileView] = useState<'tree' | 'terminal' | 'sftp'>('terminal');
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const terminalRef = useRef<SshTerminalHandle | null>(null);
@@ -89,7 +93,17 @@ export const WorkspaceSplit: React.FC<WorkspaceSplitProps> = ({
   const handleCdToPath = useCallback((path: string) => {
     const escaped = path.replace(/'/g, `'\\''`);
     terminalRef.current?.writeCommand(`cd '${escaped}'`, true);
+    setMobileView('terminal');
   }, []);
+
+  useEffect(() => {
+    if (isActive && mobileView === 'terminal') {
+      const raf = window.requestAnimationFrame(() => {
+        terminalRef.current?.fit();
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+  }, [isActive, mobileView]);
 
   const handleExecuteSnippet = useCallback((command: string) => {
     terminalRef.current?.writeCommand(command, true);
@@ -97,7 +111,9 @@ export const WorkspaceSplit: React.FC<WorkspaceSplitProps> = ({
 
   const sshPane = (
     <div
-      className="glass-panel"
+      className={`glass-panel split-pane-shell split-pane-shell--ssh ${
+        mobileView === 'sftp' ? 'mobile-hidden' : ''
+      }`}
       style={{
         width: `${sshPercent}%`,
         minWidth: 0,
@@ -106,8 +122,8 @@ export const WorkspaceSplit: React.FC<WorkspaceSplitProps> = ({
         flexDirection: 'column',
         overflow: 'hidden',
         borderRadius: '14px',
-        border: '1px solid rgba(255, 255, 255, 0.16)',
-        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+        border: '1px solid var(--glass-border)',
+        boxShadow: 'var(--glass-shadow-sm), inset 0 1px 0 var(--glass-rim-top)',
       }}
     >
       <ServerStatsStrip
@@ -122,6 +138,7 @@ export const WorkspaceSplit: React.FC<WorkspaceSplitProps> = ({
       />
 
       <div
+        className="workspace-inner-row"
         style={{
           flex: 1,
           minHeight: 0,
@@ -130,35 +147,52 @@ export const WorkspaceSplit: React.FC<WorkspaceSplitProps> = ({
           overflow: 'hidden',
         }}
       >
-        {showTreeLocal && (
+        <div
+          className={`workspace-tree-slot ${
+            showTreeLocal ? 'workspace-tree-slot--desktop-open' : ''
+          } ${mobileView === 'tree' ? 'mobile-visible' : 'mobile-hidden'}`}
+        >
           <FolderTreePane
             sessionId={tab.id}
             currentPath={tab.currentPath}
             onCdToPath={handleCdToPath}
-            onSyncScpPath={onPathChange}
+            onSyncScpPath={(path) => {
+              onPathChange(path);
+              setMobileView('sftp');
+            }}
           />
-        )}
+        </div>
 
-        <SshTerminalPane
-          ref={terminalRef}
-          sessionId={tab.id}
-          status={tab.status}
-          settings={settings}
-        />
+        <div
+          className={`workspace-terminal-slot ${
+            mobileView === 'terminal' ? 'mobile-visible' : 'mobile-hidden'
+          }`}
+        >
+          <SshTerminalPane
+            ref={terminalRef}
+            sessionId={tab.id}
+            status={tab.status}
+            settings={settings}
+          />
+        </div>
       </div>
 
-      <SnippetsBar
-        snippets={snippets}
-        onExecuteSnippet={handleExecuteSnippet}
-        onSaveSnippet={onSaveSnippet}
-        onDeleteSnippet={onDeleteSnippet}
-      />
+      <div className={mobileView === 'terminal' ? 'workspace-snippets-slot' : 'workspace-snippets-slot mobile-hidden'}>
+        <SnippetsBar
+          snippets={snippets}
+          onExecuteSnippet={handleExecuteSnippet}
+          onSaveSnippet={onSaveSnippet}
+          onDeleteSnippet={onDeleteSnippet}
+        />
+      </div>
     </div>
   );
 
   const scpPane = (
     <div
-      className="glass-panel"
+      className={`glass-panel split-pane-shell split-pane-shell--scp ${
+        mobileView === 'sftp' ? 'mobile-visible' : 'mobile-hidden'
+      }`}
       style={{
         width: `${100 - sshPercent}%`,
         minWidth: 0,
@@ -167,13 +201,14 @@ export const WorkspaceSplit: React.FC<WorkspaceSplitProps> = ({
         flexDirection: 'column',
         overflow: 'hidden',
         borderRadius: '14px',
-        border: '1px solid rgba(255, 255, 255, 0.16)',
-        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+        border: '1px solid var(--glass-border)',
+        boxShadow: 'var(--glass-shadow-sm), inset 0 1px 0 var(--glass-rim-top)',
       }}
     >
       <ScpPane
         sessionId={tab.id}
         currentPath={tab.currentPath}
+        isActive={isActive}
         onOpenEditor={onOpenEditor}
         onNavigate={onPathChange}
       />
@@ -184,6 +219,7 @@ export const WorkspaceSplit: React.FC<WorkspaceSplitProps> = ({
     <div
       role="separator"
       aria-orientation="vertical"
+      className="split-divider-handle"
       onMouseDown={handleMouseDownDivider}
       title="Drag to resize split"
       style={{
@@ -214,35 +250,68 @@ export const WorkspaceSplit: React.FC<WorkspaceSplitProps> = ({
   );
 
   return (
-    <div
-      ref={containerRef}
-      className="split-workspace"
-      style={{
-        display: 'flex',
-        flexDirection: 'row',
-        width: '100%',
-        height: '100%',
-        minHeight: 0,
-        padding: '8px',
-        gap: 0,
-        boxSizing: 'border-box',
-        overflow: 'hidden',
-        cursor: isDragging ? 'col-resize' : 'default',
-      }}
-    >
-      {settings.swapSplitSides ? (
-        <>
-          {scpPane}
-          {divider}
-          {sshPane}
-        </>
-      ) : (
-        <>
-          {sshPane}
-          {divider}
-          {scpPane}
-        </>
-      )}
+    <div className="workspace-root">
+      <div
+        ref={containerRef}
+        className="split-workspace"
+        style={{
+          display: 'flex',
+          flexDirection: 'row',
+          width: '100%',
+          height: '100%',
+          minHeight: 0,
+          padding: '8px',
+          gap: 0,
+          boxSizing: 'border-box',
+          overflow: 'hidden',
+          cursor: isDragging ? 'col-resize' : 'default',
+        }}
+      >
+        {settings.swapSplitSides ? (
+          <>
+            {scpPane}
+            {divider}
+            {sshPane}
+          </>
+        ) : (
+          <>
+            {sshPane}
+            {divider}
+            {scpPane}
+          </>
+        )}
+      </div>
+
+      {/* Mobile bottom pill switcher (hidden on desktop > 900px) */}
+      <nav className="mobile-pane-switcher" aria-label="Workspace view switcher">
+        <button
+          type="button"
+          className={`mobile-pane-btn ${mobileView === 'tree' ? 'mobile-pane-btn--active' : ''}`}
+          aria-pressed={mobileView === 'tree'}
+          onClick={() => setMobileView('tree')}
+        >
+          <FolderTree size={16} />
+          <span>Hosts</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-pane-btn ${mobileView === 'terminal' ? 'mobile-pane-btn--active' : ''}`}
+          aria-pressed={mobileView === 'terminal'}
+          onClick={() => setMobileView('terminal')}
+        >
+          <Terminal size={16} />
+          <span>Terminal</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-pane-btn ${mobileView === 'sftp' ? 'mobile-pane-btn--active' : ''}`}
+          aria-pressed={mobileView === 'sftp'}
+          onClick={() => setMobileView('sftp')}
+        >
+          <FolderOpen size={16} />
+          <span>SFTP</span>
+        </button>
+      </nav>
     </div>
   );
 };

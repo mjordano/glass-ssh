@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use tauri::{AppHandle, State};
@@ -18,9 +19,9 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new() -> Result<Self, String> {
+    pub fn new(base_dir: PathBuf) -> Result<Self, String> {
         Ok(Self {
-            storage: Arc::new(Storage::new()?),
+            storage: Arc::new(Storage::new(base_dir)?),
             ssh: Arc::new(SshManager::new()),
             tunnels: Arc::new(TunnelManager::new()),
         })

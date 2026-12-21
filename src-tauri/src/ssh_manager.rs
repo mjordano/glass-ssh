@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::io::{self, Read, Write};
-use std::net::TcpStream;
+use std::net::{TcpStream, ToSocketAddrs};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -41,7 +41,6 @@ pub struct SshSessionInner {
 unsafe impl Send for SshSessionInner {}
 
 pub struct SshSessionHandle {
-    pub host_id: String,
     pub inner: Arc<Mutex<SshSessionInner>>,
     pub closed: Arc<AtomicBool>,
 }
@@ -76,31 +75,23 @@ impl SshManager {
         );
 
         let addr = format!("{}:{}", host.host, host.port);
-        let tcp = TcpStream::connect(&addr).map_err(|e| {
+        let tcp = connect_tcp_with_timeout(&addr, Duration::from_secs(12)).map_err(|e| {
             let msg = format!("TCP connect to {addr} failed: {e}");
-            let _ = app.emit(
-                "ssh-status",
-                SshStatusEvent {
-                    session_id: session_id.clone(),
-                    status: SessionStatus::Error,
-                    message: Some(msg.clone()),
-                },
-            );
+            emit_error(&app, &session_id, msg.clone());
             msg
         })?;
+        let _ = tcp.set_nodelay(true);
 
-        let mut session = Session::new().map_err(|e| format!("Failed to create SSH session: {e}"))?;
+        let mut session = Session::new().map_err(|e| {
+            let msg = format!("Failed to create SSH session: {e}");
+            emit_error(&app, &session_id, msg.clone());
+            msg
+        })?;
+        session.set_timeout(15_000);
         session.set_tcp_stream(tcp);
         session.handshake().map_err(|e| {
             let msg = format!("SSH handshake failed: {e}");
-            let _ = app.emit(
-                "ssh-status",
-                SshStatusEvent {
-                    session_id: session_id.clone(),
-                    status: SessionStatus::Error,
-                    message: Some(msg.clone()),
-                },
-            );
+            emit_error(&app, &session_id, msg.clone());
             msg
         })?;
 
@@ -112,7 +103,9 @@ impl SshManager {
             }
             AuthType::Key => {
                 let key_item = key.ok_or_else(|| {
-                    "Key authentication selected, but no matching SSH key was found".to_string()
+                    let msg = "Key authentication selected, but no matching SSH key was found".to_string();
+                    emit_error(&app, &session_id, msg.clone());
+                    msg
                 })?;
                 let priv_path = Path::new(&key_item.private_key_path);
                 let pub_path_str = format!("{}.pub", key_item.private_key_path);
@@ -130,27 +123,13 @@ impl SshManager {
 
         if let Err(e) = auth_res {
             let msg = format!("Authentication failed for {}: {e}", host.username);
-            let _ = app.emit(
-                "ssh-status",
-                SshStatusEvent {
-                    session_id: session_id.clone(),
-                    status: SessionStatus::Error,
-                    message: Some(msg.clone()),
-                },
-            );
+            emit_error(&app, &session_id, msg.clone());
             return Err(msg);
         }
 
         if !session.authenticated() {
             let msg = "SSH authentication did not succeed".to_string();
-            let _ = app.emit(
-                "ssh-status",
-                SshStatusEvent {
-                    session_id: session_id.clone(),
-                    status: SessionStatus::Error,
-                    message: Some(msg.clone()),
-                },
-            );
+            emit_error(&app, &session_id, msg.clone());
             return Err(msg);
         }
 
@@ -158,23 +137,31 @@ impl SshManager {
         let initial_cwd = Self::query_pwd(&session).unwrap_or_else(|_| "/".to_string());
 
         // Open primary PTY shell channel
-        let mut channel = session
-            .channel_session()
-            .map_err(|e| format!("Failed to open SSH channel: {e}"))?;
+        let mut channel = session.channel_session().map_err(|e| {
+            let msg = format!("Failed to open SSH channel: {e}");
+            emit_error(&app, &session_id, msg.clone());
+            msg
+        })?;
         channel
             .request_pty("xterm-256color", None, Some((cols.max(20), rows.max(5), 0, 0)))
-            .map_err(|e| format!("Failed to request PTY: {e}"))?;
-        channel
-            .shell()
-            .map_err(|e| format!("Failed to start shell: {e}"))?;
+            .map_err(|e| {
+                let msg = format!("Failed to request PTY: {e}");
+                emit_error(&app, &session_id, msg.clone());
+                msg
+            })?;
+        channel.shell().map_err(|e| {
+            let msg = format!("Failed to start shell: {e}");
+            emit_error(&app, &session_id, msg.clone());
+            msg
+        })?;
 
+        session.set_timeout(0);
         session.set_blocking(false);
 
         let inner = Arc::new(Mutex::new(SshSessionInner { session, channel }));
         let closed = Arc::new(AtomicBool::new(false));
 
         let handle = Arc::new(SshSessionHandle {
-            host_id: host.id.clone(),
             inner: Arc::clone(&inner),
             closed: Arc::clone(&closed),
         });
@@ -200,6 +187,7 @@ impl SshManager {
         let reader_session_id = session_id;
         thread::spawn(move || {
             let mut buf = [0u8; 8192];
+            let mut pending: Vec<u8> = Vec::with_capacity(4);
             loop {
                 if closed.load(Ordering::SeqCst) {
                     break;
@@ -226,43 +214,56 @@ impl SshManager {
 
                 match read_result {
                     Ok(Some(bytes)) => {
-                        let data = String::from_utf8_lossy(&bytes).to_string();
-                        let _ = reader_app.emit(
-                            "ssh-output",
-                            SshOutputEvent {
-                                session_id: reader_session_id.clone(),
-                                data,
-                            },
-                        );
+                        pending.extend_from_slice(&bytes);
+                        let data = drain_utf8_prefix(&mut pending);
+                        if !data.is_empty() {
+                            let _ = reader_app.emit(
+                                "ssh-output",
+                                SshOutputEvent {
+                                    session_id: reader_session_id.clone(),
+                                    data,
+                                },
+                            );
+                        }
                     }
                     Ok(None) => {
-                        let _ = reader_app.emit(
-                            "ssh-status",
-                            SshStatusEvent {
-                                session_id: reader_session_id.clone(),
-                                status: SessionStatus::Disconnected,
-                                message: Some("Remote shell closed".to_string()),
-                            },
-                        );
+                        if !pending.is_empty() {
+                            let data = String::from_utf8_lossy(&pending).to_string();
+                            pending.clear();
+                            let _ = reader_app.emit(
+                                "ssh-output",
+                                SshOutputEvent {
+                                    session_id: reader_session_id.clone(),
+                                    data,
+                                },
+                            );
+                        }
+                        if !closed.load(Ordering::SeqCst) {
+                            let _ = reader_app.emit(
+                                "ssh-status",
+                                SshStatusEvent {
+                                    session_id: reader_session_id.clone(),
+                                    status: SessionStatus::Disconnected,
+                                    message: Some("Remote shell closed".to_string()),
+                                },
+                            );
+                        }
                         break;
                     }
                     Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                         thread::sleep(Duration::from_millis(12));
                     }
                     Err(e) => {
-                        let status = if closed.load(Ordering::SeqCst) {
-                            SessionStatus::Disconnected
-                        } else {
-                            SessionStatus::Error
-                        };
-                        let _ = reader_app.emit(
-                            "ssh-status",
-                            SshStatusEvent {
-                                session_id: reader_session_id.clone(),
-                                status,
-                                message: Some(format!("SSH read error: {e}")),
-                            },
-                        );
+                        if !closed.load(Ordering::SeqCst) {
+                            let _ = reader_app.emit(
+                                "ssh-status",
+                                SshStatusEvent {
+                                    session_id: reader_session_id.clone(),
+                                    status: SessionStatus::Error,
+                                    message: Some(format!("SSH read error: {e}")),
+                                },
+                            );
+                        }
                         break;
                     }
                 }
@@ -292,12 +293,13 @@ impl SshManager {
     pub fn write(&self, session_id: &str, data: &str) -> Result<(), String> {
         let handle = self.get_handle(session_id)?;
         let mut guard = handle.inner.lock().map_err(|e| e.to_string())?;
-        let _blocking = BlockingGuard::new(&guard.session);
-        guard
+        let inner = &mut *guard;
+        let _blocking = BlockingGuard::new(&inner.session);
+        inner
             .channel
             .write_all(data.as_bytes())
             .map_err(|e| format!("SSH write failed: {e}"))?;
-        guard
+        inner
             .channel
             .flush()
             .map_err(|e| format!("SSH flush failed: {e}"))?;
@@ -307,8 +309,9 @@ impl SshManager {
     pub fn resize(&self, session_id: &str, cols: u32, rows: u32) -> Result<(), String> {
         let handle = self.get_handle(session_id)?;
         let mut guard = handle.inner.lock().map_err(|e| e.to_string())?;
-        let _blocking = BlockingGuard::new(&guard.session);
-        guard
+        let inner = &mut *guard;
+        let _blocking = BlockingGuard::new(&inner.session);
+        inner
             .channel
             .request_pty_size(cols.max(10), rows.max(4), None, None)
             .map_err(|e| format!("SSH resize failed: {e}"))?;
@@ -324,10 +327,11 @@ impl SshManager {
         if let Some(handle) = handle {
             handle.closed.store(true, Ordering::SeqCst);
             if let Ok(mut guard) = handle.inner.lock() {
-                let _blocking = BlockingGuard::new(&guard.session);
-                let _ = guard.channel.send_eof();
-                let _ = guard.channel.close();
-                let _ = guard.session.disconnect(None, "Disconnected by user", None);
+                let inner = &mut *guard;
+                let _blocking = BlockingGuard::new(&inner.session);
+                let _ = inner.channel.send_eof();
+                let _ = inner.channel.close();
+                let _ = inner.session.disconnect(None, "Disconnected by user", None);
             }
         }
 
@@ -426,4 +430,59 @@ impl SshManager {
             .cloned()
             .ok_or_else(|| format!("Active SSH session not found: {session_id}"))
     }
+}
+
+fn emit_error(app: &AppHandle, session_id: &str, message: String) {
+    let _ = app.emit(
+        "ssh-status",
+        SshStatusEvent {
+            session_id: session_id.to_string(),
+            status: SessionStatus::Error,
+            message: Some(message),
+        },
+    );
+}
+
+pub(crate) fn connect_tcp_with_timeout(addr: &str, timeout: Duration) -> io::Result<TcpStream> {
+    let mut last_err = None;
+    for sock_addr in addr.to_socket_addrs()? {
+        match TcpStream::connect_timeout(&sock_addr, timeout) {
+            Ok(stream) => return Ok(stream),
+            Err(e) => last_err = Some(e),
+        }
+    }
+    Err(last_err.unwrap_or_else(|| {
+        io::Error::new(io::ErrorKind::AddrNotAvailable, "Could not resolve host address")
+    }))
+}
+
+fn drain_utf8_prefix(pending: &mut Vec<u8>) -> String {
+    let mut out = String::new();
+    while !pending.is_empty() {
+        match std::str::from_utf8(pending) {
+            Ok(valid) => {
+                out.push_str(valid);
+                pending.clear();
+                break;
+            }
+            Err(err) => {
+                let valid_up_to = err.valid_up_to();
+                if valid_up_to > 0 {
+                    out.push_str(std::str::from_utf8(&pending[..valid_up_to]).unwrap_or_default());
+                    pending.drain(..valid_up_to);
+                }
+                match err.error_len() {
+                    Some(invalid_len) => {
+                        out.push(char::REPLACEMENT_CHARACTER);
+                        pending.drain(..invalid_len);
+                    }
+                    None => {
+                        // Incomplete multi-byte UTF-8 sequence at chunk boundary; wait for more bytes.
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    out
 }

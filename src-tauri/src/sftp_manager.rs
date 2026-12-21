@@ -138,6 +138,9 @@ pub fn sftp_upload(
             );
         }
 
+        remote_file
+            .flush()
+            .map_err(|e| format!("Remote flush error: {e}"))?;
         Ok(())
     })
 }
@@ -212,6 +215,9 @@ pub fn sftp_download(
             );
         }
 
+        local_file
+            .flush()
+            .map_err(|e| format!("Local flush error: {e}"))?;
         Ok(())
     })
 }
@@ -250,6 +256,8 @@ pub fn sftp_write_file(
             .map_err(|e| format!("Failed to create '{remote_path}': {e}"))?;
         file.write_all(content.as_bytes())
             .map_err(|e| format!("Failed to write '{remote_path}': {e}"))?;
+        file.flush()
+            .map_err(|e| format!("Failed to flush '{remote_path}': {e}"))?;
         Ok(())
     })
 }
@@ -288,19 +296,20 @@ pub fn sftp_delete(
 }
 
 fn remove_dir_recursive(sftp: &Sftp, dir: &Path) -> Result<(), String> {
-    if let Ok(entries) = sftp.readdir(dir) {
-        for (path, stat) in entries {
-            if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                if name == "." || name == ".." {
-                    continue;
-                }
+    let entries = sftp
+        .readdir(dir)
+        .map_err(|e| format!("Failed to list directory '{}': {e}", dir.display()))?;
+    for (path, stat) in entries {
+        if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+            if name == "." || name == ".." {
+                continue;
             }
-            if stat.is_dir() {
-                remove_dir_recursive(sftp, &path)?;
-            } else {
-                sftp.unlink(&path)
-                    .map_err(|e| format!("Failed to delete '{}': {e}", path.display()))?;
-            }
+        }
+        if stat.is_dir() {
+            remove_dir_recursive(sftp, &path)?;
+        } else {
+            sftp.unlink(&path)
+                .map_err(|e| format!("Failed to delete '{}': {e}", path.display()))?;
         }
     }
     sftp.rmdir(dir)

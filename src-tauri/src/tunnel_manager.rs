@@ -12,6 +12,7 @@ use tokio::net::TcpListener;
 use tokio::sync::watch;
 
 use crate::models::{AuthType, HostProfile, SshKeyItem, TunnelConfig, TunnelType};
+use crate::ssh_manager::connect_tcp_with_timeout;
 
 struct ActiveTunnel {
     stop_flag: Arc<AtomicBool>,
@@ -103,10 +104,12 @@ impl TunnelManager {
 
 fn connect_ssh_session(host: &HostProfile, key: Option<&SshKeyItem>) -> Result<Session, String> {
     let addr = format!("{}:{}", host.host, host.port);
-    let tcp = StdTcpStream::connect(&addr)
+    let tcp = connect_tcp_with_timeout(&addr, Duration::from_secs(12))
         .map_err(|e| format!("Tunnel TCP connect to {addr} failed: {e}"))?;
+    let _ = tcp.set_nodelay(true);
 
     let mut session = Session::new().map_err(|e| format!("Failed to create SSH session: {e}"))?;
+    session.set_timeout(15_000);
     session.set_tcp_stream(tcp);
     session
         .handshake()
@@ -139,6 +142,7 @@ fn connect_ssh_session(host: &HostProfile, key: Option<&SshKeyItem>) -> Result<S
         return Err("Tunnel SSH authentication did not succeed".to_string());
     }
 
+    session.set_timeout(0);
     Ok(session)
 }
 
@@ -198,7 +202,7 @@ fn start_local_forward(
 }
 
 fn handle_local_connection(
-    mut client: StdTcpStream,
+    client: StdTcpStream,
     session: Arc<Mutex<Session>>,
     remote_host: &str,
     remote_port: u16,
@@ -243,6 +247,7 @@ fn start_remote_forward(
     let session_arc = Arc::new(Mutex::new(session));
 
     thread::spawn(move || {
+        let mut consecutive_errors: u32 = 0;
         while !stop_flag.load(Ordering::SeqCst) {
             let accepted = {
                 let _guard = match session_arc.lock() {
@@ -254,6 +259,7 @@ fn start_remote_forward(
 
             match accepted {
                 Ok(channel) => {
+                    consecutive_errors = 0;
                     let flag = Arc::clone(&stop_flag);
                     let sess = Arc::clone(&session_arc);
                     thread::spawn(move || {
@@ -265,9 +271,14 @@ fn start_remote_forward(
                 }
                 Err(e) if e.code() == ssh2::ErrorCode::Session(-37) => {
                     // LIBSSH2_ERROR_EAGAIN
+                    consecutive_errors = 0;
                     thread::sleep(Duration::from_millis(20));
                 }
                 Err(_) => {
+                    consecutive_errors += 1;
+                    if consecutive_errors >= 10 {
+                        break;
+                    }
                     thread::sleep(Duration::from_millis(50));
                 }
             }
@@ -330,7 +341,7 @@ fn pump_bidirectional(
             }
             Ok(n) => {
                 did_work = true;
-                if stream.write_all(&ssh_buf[..n]).is_err() {
+                if !write_all_nonblocking(&mut stream, &ssh_buf[..n], &stop_flag) {
                     break;
                 }
             }
@@ -349,4 +360,25 @@ fn pump_bidirectional(
         let _ = channel.close();
         guard.set_blocking(false);
     }
+}
+
+fn write_all_nonblocking(
+    stream: &mut StdTcpStream,
+    mut buf: &[u8],
+    stop_flag: &AtomicBool,
+) -> bool {
+    while !buf.is_empty() {
+        if stop_flag.load(Ordering::SeqCst) {
+            return false;
+        }
+        match stream.write(buf) {
+            Ok(0) => return false,
+            Ok(n) => buf = &buf[n..],
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                thread::sleep(Duration::from_millis(4));
+            }
+            Err(_) => return false,
+        }
+    }
+    true
 }

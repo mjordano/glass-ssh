@@ -276,14 +276,15 @@ export const FolderTreePane: React.FC<FolderTreePaneProps> = ({
 
   return (
     <div
+      className="folder-tree-pane"
       style={{
         width: '230px',
         minWidth: '185px',
         maxWidth: '280px',
         display: 'flex',
         flexDirection: 'column',
-        borderRight: '1px solid rgba(255, 255, 255, 0.12)',
-        background: 'rgba(255, 255, 255, 0.03)',
+        borderRight: '1px solid var(--glass-border)',
+        background: 'rgba(var(--glass-surface-rgb), 0.52)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
         overflow: 'hidden',

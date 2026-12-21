@@ -112,6 +112,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div
+      className="home-view"
       style={{
         height: '100%',
         overflowY: 'auto',
@@ -123,7 +124,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     >
       {/* Top Hero & Action Bar */}
       <div
-        className="glass-panel"
+        className="glass-panel home-hero-panel"
         style={{
           padding: '20px 24px',
           borderRadius: '20px',
@@ -163,6 +164,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </span>
           </div>
           <p
+            className="home-hero-subtitle"
             style={{
               margin: 0,
               fontSize: '13px',
@@ -173,10 +175,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </p>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+        <div className="home-hero-actions" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
           <button
             type="button"
-            className="glass-btn glass-btn-primary"
+            className="glass-btn glass-btn-primary home-hero-add-btn"
             onClick={onAddHost}
             style={{
               display: 'inline-flex',
@@ -194,7 +196,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             }}
           >
             <Plus size={15} />
-            + Add Host
+            Add Host
           </button>
 
           <button
@@ -231,6 +233,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Quick Connect & Search Controls */}
       <div
+        className="home-controls-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(240px, 1fr) minmax(260px, 1.1fr)',
@@ -238,7 +241,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         }}
       >
         <div
-          className="glass-panel"
+          className="glass-panel home-search-pill"
           style={{
             padding: '8px 14px',
             borderRadius: '14px',
@@ -268,7 +271,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         <form
           onSubmit={handleQuickSubmit}
-          className="glass-panel"
+          className="glass-panel home-quick-connect"
           style={{
             padding: '6px 8px 6px 14px',
             borderRadius: '14px',
@@ -318,13 +321,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </div>
 
       {/* Group Filter Pills */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+      <div className="home-group-chips" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
         {groups.map((group) => {
           const active = selectedGroup === group;
           return (
             <button
               key={group}
               type="button"
+              className={`home-group-chip ${active ? 'home-group-chip--active' : ''}`}
               onClick={() => setSelectedGroup(group)}
               style={{
                 padding: '6px 14px',
@@ -390,6 +394,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       ) : (
         <div
+          className="home-hosts-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))',
@@ -401,7 +406,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             return (
               <div
                 key={host.id}
-                className="glass-panel"
+                className="glass-panel home-host-card"
                 style={{
                   borderRadius: '18px',
                   padding: '18px',
@@ -615,6 +620,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
           })}
         </div>
       )}
+
+      {/* Mobile Floating Circular + Action Button (hidden on desktop > 900px) */}
+      <button
+        type="button"
+        className="home-fab-add"
+        onClick={onAddHost}
+        aria-label="Add new SSH host"
+        title="Add Host"
+      >
+        <Plus size={24} strokeWidth={2.4} />
+      </button>
     </div>
   );
 };

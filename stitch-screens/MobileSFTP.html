@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile SFTP Browser — GlassSSH</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    :root {
+      --glass-surface-rgb: 10, 14, 24;
+      --glass-opacity: 0.78;
+      --glass-blur: 28px;
+      --glass-bg-gradient:
+        radial-gradient(ellipse 85% 50% at 15% 6%, rgba(56, 189, 248, 0.14), transparent 62%),
+        radial-gradient(ellipse 70% 45% at 88% 22%, rgba(99, 102, 241, 0.10), transparent 60%),
+        linear-gradient(155deg, #050811 0%, #090e1c 52%, #060a15 100%);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-rim-top: rgba(255, 255, 255, 0.20);
+      --glass-shadow:
+        0 20px 48px -12px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 1px 0 0 rgba(255, 255, 255, 0.08);
+      --accent-color: #38bdf8;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --terminal-bg: rgba(5, 8, 15, 0.88);
+    }
+
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    [hidden] { display: none !important; }
+
+    .glass-backdrop {
+      background: var(--glass-bg-gradient);
+      color: var(--text-primary);
+    }
+
+    .glass-pane {
+      background: rgba(var(--glass-surface-rgb), var(--glass-opacity));
+      backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+  </style>
+</head>
+<body class="glass-backdrop font-body text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <!-- Edge-to-Edge Mobile Shell (390px) -->
+  <div class="min-h-screen w-full flex flex-col justify-between px-lg pt-xl pb-lg gap-md">
+
+    <!-- Top Section -->
+    <div class="flex flex-col gap-md flex-1 min-h-0">
+
+      <!-- SFTP Header -->
+      <header class="flex items-center justify-between gap-md pt-xs">
+        <div class="flex flex-col">
+          <div class="flex items-center gap-sm">
+            <h1 class="font-headline text-headline-lg text-on-surface tracking-tight">SFTP Browser</h1>
+            <span class="px-sm py-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">prod-edge-01</span>
+          </div>
+          <span class="font-mono text-mono-sm text-on-surface-variant">root@10.24.0.18 • SFTP v3</span>
+        </div>
+
+        <div class="flex items-center gap-xs">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">14ms</span>
+        </div>
+      </header>
+
+      <!-- Compact Breadcrumb Path Bar -->
+      <div class="glass-pane rounded-xl px-md py-xs min-h-11 flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-xs font-mono text-mono-sm overflow-x-auto min-w-0">
+          <span class="text-on-surface-variant">/</span>
+          <button type="button" class="text-on-surface-variant hover:text-on-surface shrink-0">var</button>
+          <span class="text-on-surface-variant">/</span>
+          <button type="button" class="text-on-surface-variant hover:text-on-surface shrink-0">www</button>
+          <span class="text-on-surface-variant">/</span>
+          <button type="button" class="text-primary font-medium shrink-0">app</button>
+        </div>
+
+        <button
+          data-component-id="button-icon"
+          data-component-type="button"
+          data-component-variant="icon"
+          type="button"
+          aria-label="Go to parent directory"
+          class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+        >
+          <span class="material-symbols-outlined text-title-md">drive_folder_upload</span>
+        </button>
+      </div>
+
+      <!-- Quick Toolbar Pills (44px touch targets) -->
+      <div class="grid grid-cols-3 gap-sm">
+        <button
+          data-component-id="button-with-icon"
+          data-component-type="button"
+          data-component-variant="with-icon"
+          type="button"
+          class="min-h-11 px-sm rounded-full bg-primary text-on-primary inline-flex items-center justify-center gap-xs font-label text-label-md hover:bg-primary-container hover:text-on-primary-container transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
+          <span data-design-text-token="label-md">Upload</span>
+        </button>
+
+        <button
+          data-component-id="button-with-icon"
+          data-component-type="button"
+          data-component-variant="with-icon"
+          type="button"
+          class="glass-pane min-h-11 px-sm rounded-full text-on-surface inline-flex items-center justify-center gap-xs font-label text-label-md hover:bg-surface-container-high transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">create_new_folder</span>
+          <span data-design-text-token="label-md">New Folder</span>
+        </button>
+
+        <button
+          data-component-id="button-with-icon"
+          data-component-type="button"
+          data-component-variant="with-icon"
+          type="button"
+          class="glass-pane min-h-11 px-sm rounded-full text-on-surface inline-flex items-center justify-center gap-xs font-label text-label-md hover:bg-surface-container-high transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">refresh</span>
+          <span data-design-text-token="label-md">Refresh</span>
+        </button>
+      </div>
+
+      <!-- Glass Directory & File List -->
+      <main class="glass-pane rounded-xl flex-1 overflow-y-auto divide-y divide-outline-variant">
+
+        <!-- Parent Directory -->
+        <button type="button" class="w-full text-left px-lg py-md min-h-11 flex items-center justify-between gap-md hover:bg-surface-container-high transition-colors duration-state-change">
+          <div class="flex items-center gap-md min-w-0">
+            <span class="material-symbols-outlined text-headline-md text-on-surface-variant shrink-0" aria-hidden="true">subdirectory_arrow_left</span>
+            <div class="flex flex-col min-w-0">
+              <span class="font-mono text-mono-md text-on-surface-variant truncate">..</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">drwxr-xr-x</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">Parent</span>
+        </button>
+
+        <!-- Directory: config/ -->
+        <button type="button" class="w-full text-left px-lg py-md min-h-11 flex items-center justify-between gap-md hover:bg-surface-container-high transition-colors duration-state-change">
+          <div class="flex items-center gap-md min-w-0">
+            <span class="material-symbols-outlined text-headline-md text-accent shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">folder</span>
+            <div class="flex flex-col min-w-0">
+              <span class="font-body text-body-md font-medium text-on-surface truncate">config/</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">drwxr-xr-x</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">4.0 KiB</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </div>
+        </button>
+
+        <!-- Directory: public/ -->
+        <button type="button" class="w-full text-left px-lg py-md min-h-11 flex items-center justify-between gap-md hover:bg-surface-container-high transition-colors duration-state-change">
+          <div class="flex items-center gap-md min-w-0">
+            <span class="material-symbols-outlined text-headline-md text-accent shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">folder</span>
+            <div class="flex flex-col min-w-0">
+              <span class="font-body text-body-md font-medium text-on-surface truncate">public/</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">drwxr-xr-x</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">4.0 KiB</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </div>
+        </button>
+
+        <!-- Directory: ssl/ -->
+        <button type="button" class="w-full text-left px-lg py-md min-h-11 flex items-center justify-between gap-md hover:bg-surface-container-high transition-colors duration-state-change">
+          <div class="flex items-center gap-md min-w-0">
+            <span class="material-symbols-outlined text-headline-md text-tertiary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">folder_zip</span>
+            <div class="flex flex-col min-w-0">
+              <span class="font-body text-body-md font-medium text-on-surface truncate">ssl/</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">drwx------</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">4.0 KiB</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </div>
+        </button>
+
+        <!-- File: docker-compose.yml -->
+        <button type="button" class="w-full text-left px-lg py-md min-h-11 flex items-center justify-between gap-md hover:bg-surface-container-high transition-colors duration-state-change">
+          <div class="flex items-center gap-md min-w-0">
+            <span class="material-symbols-outlined text-headline-md text-primary shrink-0" aria-hidden="true">description</span>
+            <div class="flex flex-col min-w-0">
+              <span class="font-body text-body-md text-on-surface truncate">docker-compose.yml</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">-rw-r--r--</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">2.4 KiB</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">more_vert</span>
+          </div>
+        </button>
+
+        <!-- File: nginx.conf -->
+        <button type="button" class="w-full text-left px-lg py-md min-h-11 flex items-center justify-between gap-md hover:bg-surface-container-high transition-colors duration-state-change">
+          <div class="flex items-center gap-md min-w-0">
+            <span class="material-symbols-outlined text-headline-md text-on-surface-variant shrink-0" aria-hidden="true">settings_ethernet</span>
+            <div class="flex flex-col min-w-0">
+              <span class="font-body text-body-md text-on-surface truncate">nginx.conf</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">-rw-r--r--</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">4.8 KiB</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">more_vert</span>
+          </div>
+        </button>
+
+        <!-- File: ssl-fullchain.pem -->
+        <button type="button" class="w-full text-left px-lg py-md min-h-11 flex items-center justify-between gap-md hover:bg-surface-container-high transition-colors duration-state-change">
+          <div class="flex items-center gap-md min-w-0">
+            <span class="material-symbols-outlined text-headline-md text-success shrink-0" aria-hidden="true">verified_user</span>
+            <div class="flex flex-col min-w-0">
+              <span class="font-body text-body-md text-on-surface truncate">ssl-fullchain.pem</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">-rw-------</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">3.9 KiB</span>
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">more_vert</span>
+          </div>
+        </button>
+
+      </main>
+    </div>
+
+    <!-- Floating Bottom Glass Tab Pill (Shared across all 3 screens) -->
+    <nav aria-label="Primary navigation" class="glass-pane w-full rounded-full p-xs grid grid-cols-3 gap-xs">
+      <button type="button" class="min-h-11 rounded-full text-on-surface-variant hover:text-on-surface flex items-center justify-center gap-sm font-label text-label-md transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">dns</span>
+        <span>Hosts</span>
+      </button>
+      <button type="button" class="min-h-11 rounded-full text-on-surface-variant hover:text-on-surface flex items-center justify-center gap-sm font-label text-label-md transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">terminal</span>
+        <span>Terminal</span>
+      </button>
+      <button type="button" aria-current="page" class="min-h-11 rounded-full bg-surface-container-high border border-outline-variant text-on-surface flex items-center justify-center gap-sm font-label text-label-md">
+        <span class="material-symbols-outlined text-title-md text-accent" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">folder_open</span>
+        <span>SFTP</span>
+      </button>
+    </nav>
+
+  </div>
+
+</body>
+</html>

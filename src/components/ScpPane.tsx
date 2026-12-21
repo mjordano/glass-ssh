@@ -26,6 +26,7 @@ import { isTauri, tauriApi } from '../services/tauriApi';
 export interface ScpPaneProps {
   sessionId: string;
   currentPath: string;
+  isActive?: boolean;
   onOpenEditor: (entry: RemoteEntry) => void;
   onNavigate?: (path: string) => void;
 }
@@ -94,6 +95,7 @@ function getFileIcon(entry: RemoteEntry): React.ReactNode {
 export const ScpPane: React.FC<ScpPaneProps> = ({
   sessionId,
   currentPath,
+  isActive = true,
   onOpenEditor,
   onNavigate,
 }) => {
@@ -225,9 +227,12 @@ export const ScpPane: React.FC<ScpPaneProps> = ({
     [sessionId, fetchDirectory]
   );
 
-  // Subscribe to Tauri native drag-and-drop events when running in Tauri
+  // Subscribe to Tauri native drag-and-drop events ONLY for the active tab
   useEffect(() => {
-    if (!isTauri()) return;
+    if (!isTauri() || !isActive) {
+      setIsDraggingOver(false);
+      return;
+    }
     let unlisten: (() => void) | undefined;
     let disposed = false;
 
@@ -263,7 +268,7 @@ export const ScpPane: React.FC<ScpPaneProps> = ({
       disposed = true;
       unlisten?.();
     };
-  }, [uploadLocalPaths]);
+  }, [isActive, uploadLocalPaths]);
 
   // HTML5 drag-over / drop handlers (works in browser preview & non-native drops)
   const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
@@ -436,7 +441,7 @@ export const ScpPane: React.FC<ScpPaneProps> = ({
 
   return (
     <div
-      className="glass-panel"
+      className="scp-pane"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -448,13 +453,7 @@ export const ScpPane: React.FC<ScpPaneProps> = ({
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
-        borderRadius: '14px',
-        background: 'rgba(15, 23, 42, var(--glass-opacity, 0.56))',
-        backdropFilter: 'blur(var(--glass-blur, 24px)) saturate(180%)',
-        WebkitBackdropFilter: 'blur(var(--glass-blur, 24px)) saturate(180%)',
-        border: '1px solid rgba(255, 255, 255, 0.16)',
-        boxShadow:
-          'inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 12px 36px rgba(0, 0, 0, 0.28)',
+        background: 'transparent',
       }}
     >
       {/* Hidden browser file picker fallback */}
@@ -468,6 +467,7 @@ export const ScpPane: React.FC<ScpPaneProps> = ({
 
       {/* Header & Toolbar */}
       <div
+        className="scp-header"
         style={{
           padding: '10px 12px',
           borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
@@ -477,6 +477,7 @@ export const ScpPane: React.FC<ScpPaneProps> = ({
         }}
       >
         <div
+          className="scp-header-top"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -510,7 +511,7 @@ export const ScpPane: React.FC<ScpPaneProps> = ({
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div className="scp-toolbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             <button
               type="button"
               className="glass-btn"
@@ -566,6 +567,7 @@ export const ScpPane: React.FC<ScpPaneProps> = ({
 
         {/* Breadcrumb Bar */}
         <div
+          className="scp-breadcrumbs"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -750,6 +752,7 @@ export const ScpPane: React.FC<ScpPaneProps> = ({
 
       {/* File & Folder List */}
       <div
+        className="scp-list"
         style={{
           flex: 1,
           overflowY: 'auto',
@@ -775,6 +778,7 @@ export const ScpPane: React.FC<ScpPaneProps> = ({
             return (
               <div
                 key={entry.path}
+                className="scp-row"
                 onDoubleClick={() => {
                   if (isRenaming || isConfirmingDelete) return;
                   if (entry.isDir) {

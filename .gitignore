@@ -5,3 +5,4 @@ src-tauri/target/
 *.local
 .DS_Store
 Thumbs.db
+CONTEXT.md

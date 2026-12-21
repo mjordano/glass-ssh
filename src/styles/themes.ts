@@ -16,15 +16,15 @@ export interface GlassPresetConfig {
 export const GLASS_PRESETS: Record<GlassPreset, GlassPresetConfig> = {
   'frosted-clear': {
     id: 'frosted-clear',
-    name: 'Frosted Clear',
-    description: 'Crisp Apple-inspired translucent glass with cool sky highlights',
-    blurIntensity: 24,
-    glassOpacity: 0.72,
+    name: 'Midnight Glass',
+    description: 'Darker Apple-inspired translucent obsidian glass with subtle sky rims',
+    blurIntensity: 28,
+    glassOpacity: 0.78,
     accentColor: '#38bdf8',
-    surfaceTint: '18, 24, 38',
+    surfaceTint: '10, 14, 24',
     bgGradient:
-      'radial-gradient(ellipse 80% 60% at 15% 10%, rgba(56, 189, 248, 0.22), transparent 60%), radial-gradient(ellipse 70% 55% at 85% 20%, rgba(129, 140, 248, 0.18), transparent 60%), radial-gradient(ellipse 65% 60% at 50% 90%, rgba(14, 165, 233, 0.14), transparent 65%), linear-gradient(145deg, #090d16 0%, #0f172a 52%, #0b1324 100%)',
-    previewSwatches: ['#0f172a', '#38bdf8', '#818cf8'],
+      'radial-gradient(ellipse 75% 55% at 14% 8%, rgba(56, 189, 248, 0.12), transparent 62%), radial-gradient(ellipse 65% 50% at 86% 18%, rgba(99, 102, 241, 0.09), transparent 60%), linear-gradient(145deg, #050811 0%, #090e1c 52%, #060a15 100%)',
+    previewSwatches: ['#050811', '#38bdf8', '#6366f1'],
   },
   obsidian: {
     id: 'obsidian',
@@ -54,13 +54,13 @@ export const GLASS_PRESETS: Record<GlassPreset, GlassPresetConfig> = {
     id: 'custom',
     name: 'Custom',
     description: 'User-tuned blur intensity, surface opacity, and accent tint',
-    blurIntensity: 24,
-    glassOpacity: 0.72,
+    blurIntensity: 28,
+    glassOpacity: 0.78,
     accentColor: '#38bdf8',
-    surfaceTint: '18, 24, 38',
+    surfaceTint: '10, 14, 24',
     bgGradient:
-      'radial-gradient(ellipse 80% 60% at 15% 10%, rgba(56, 189, 248, 0.20), transparent 60%), radial-gradient(ellipse 70% 55% at 85% 20%, rgba(129, 140, 248, 0.16), transparent 60%), linear-gradient(145deg, #090d16 0%, #0f172a 52%, #0b1324 100%)',
-    previewSwatches: ['#0f172a', '#38bdf8', '#f472b6'],
+      'radial-gradient(ellipse 75% 55% at 14% 8%, rgba(56, 189, 248, 0.12), transparent 62%), radial-gradient(ellipse 65% 50% at 86% 18%, rgba(99, 102, 241, 0.09), transparent 60%), linear-gradient(145deg, #050811 0%, #090e1c 52%, #060a15 100%)',
+    previewSwatches: ['#050811', '#38bdf8', '#f472b6'],
   },
 };
 
@@ -78,10 +78,10 @@ export const TERMINAL_THEMES: Record<TerminalThemeId, TerminalThemeConfig> = {
     name: 'macOS Dark',
     description: 'Balanced dark terminal palette inspired by macOS Terminal & SF Mono',
     theme: {
-      background: '#0d1117',
+      background: '#05080f',
       foreground: '#e6edf3',
       cursor: '#38bdf8',
-      cursorAccent: '#0d1117',
+      cursorAccent: '#05080f',
       selectionBackground: 'rgba(56, 189, 248, 0.28)',
       selectionForeground: '#ffffff',
       black: '#161b22',
@@ -235,8 +235,8 @@ export const FONT_FAMILY_OPTIONS: { label: string; value: string }[] = [
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   glassPreset: 'frosted-clear',
-  blurIntensity: 24,
-  glassOpacity: 0.72,
+  blurIntensity: 28,
+  glassOpacity: 0.78,
   accentColor: '#38bdf8',
   terminalTheme: 'macos-dark',
   fontFamily: '"JetBrains Mono", "Cascadia Code", Consolas, monospace',
